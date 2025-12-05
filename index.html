@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe IA: Exportación y Consumo con TensorFlow.js</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar / Índice Interactivo */
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #1a2980 0%, #26d0ce 100%);
+            color: white;
+            padding: 20px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: 3px 0 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.4rem;
+            margin-bottom: 10px;
+        }
+
+        .sidebar-header p {
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .menu-item {
+            margin-bottom: 5px;
+        }
+
+        .menu-item a {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 4px solid transparent;
+        }
+
+        .menu-item a:hover, .menu-item a.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left: 4px solid #ffcc00;
+        }
+
+        .menu-item i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Contenido principal */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 20px;
+        }
+
+        /* Cabecera con información del alumno */
+        .header {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .student-name {
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: #1a2980;
+        }
+
+        .student-id {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .subject-info {
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .subject-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #26d0ce;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .subject-topic {
+            color: #1a2980;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        /* Contenido de las secciones */
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section h2 {
+            color: #1a2980;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #26d0ce;
+        }
+
+        .section h3 {
+            color: #26d0ce;
+            margin: 20px 0 15px;
+        }
+
+        .section p {
+            margin-bottom: 15px;
+            text-align: justify;
+        }
+
+        .section ul, .section ol {
+            margin-left: 20px;
+            margin-bottom: 20px;
+        }
+
+        .section li {
+            margin-bottom: 10px;
+        }
+
+        .highlight {
+            background-color: #fffacd;
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .image-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        /* Botón para móviles */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #1a2980;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 15px;
+            font-size: 1.2rem;
+            z-index: 101;
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .menu-toggle {
+                display: block;
+            }
+            
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .student-info, .subject-info {
+                margin-bottom: 15px;
+            }
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 0.9rem;
+            border-top: 1px solid #eee;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Botón para mostrar/ocultar menú en móviles -->
+    <button class="menu-toggle" id="menuToggle">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Sidebar / Índice Interactivo -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Índice del Informe</h2>
+            <p>Inteligencia Artificial</p>
+            <p>TensorFlow.js en Node.js</p>
+        </div>
+        
+        <ul class="menu" id="menu">
+            <li class="menu-item">
+                <a href="#introduction" class="active" data-section="introduction">
+                    <i class="fas fa-home"></i> Introducción
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#tensorflowjs" data-section="tensorflowjs">
+                    <i class="fas fa-brain"></i> TensorFlow.js en Node.js
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#model-export" data-section="model-export">
+                    <i class="fas fa-file-export"></i> Exportación de Modelos
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#model-consumption" data-section="model-consumption">
+                    <i class="fas fa-server"></i> Consumo en Node.js
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#implementation" data-section="implementation">
+                    <i class="fas fa-code"></i> Implementación
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#advantages" data-section="advantages">
+                    <i class="fas fa-check-circle"></i> Ventajas y Aplicaciones
+                </a>
+            </li>
+            <li class="menu-item">
+                <a href="#conclusion" data-section="conclusion">
+                    <i class="fas fa-flag-checkered"></i> Conclusión
+                </a>
+            </li>
+        </ul>
+        
+        <div class="footer">
+            <p>Informe de Inteligencia Artificial</p>
+            <p>© 2025 - Todos los derechos reservados</p>
+        </div>
+    </div>
+
+    <!-- Contenido principal -->
+    <div class="main-content">
+        <!-- Cabecera con información del alumno -->
+        <div class="header">
+            <div class="student-info">
+                <div class="student-name">Eduardo Gonzalez</div>
+                <div class="student-id">Cédula: 30874505</div>
+            </div>
+            
+            <div class="subject-info">
+                <div class="subject-title">INTELIGENCIA ARTIFICIAL</div>
+                <div class="subject-topic">Exportación y Consumo desde Node.js con TensorFlow.js</div>
+            </div>
+        </div>
+
+        <!-- Secciones del contenido -->
+        <section id="introduction" class="section active">
+            <h2>Introducción a TensorFlow.js y Node.js</h2>
+            
+            <div class="image-container">
+                <div style="background: linear-gradient(135deg, #1a2980, #26d0ce); padding: 20px; border-radius: 10px; color: white;">
+                    <i class="fas fa-robot" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                    <h3 style="color: white;">TensorFlow.js en Node.js</h3>
+                </div>
+            </div>
+            
+            <p>TensorFlow.js es una biblioteca de código abierto que permite ejecutar modelos de <span class="highlight">aprendizaje automático</span> directamente en el navegador y en Node.js. Esta combinación ofrece una poderosa plataforma para implementar soluciones de IA en entornos JavaScript.</p>
+            
+            <p>La integración de TensorFlow.js con Node.js permite <span class="highlight">exportar y consumir modelos</span> de machine learning en el lado del servidor, lo que amplía significativamente las posibilidades de implementación de soluciones de inteligencia artificial.</p>
+            
+            <h3>Objetivos del Informe</h3>
+            <ul>
+                <li>Comprender la arquitectura de TensorFlow.js en entornos Node.js</li>
+                <li>Analizar el proceso de exportación de modelos entrenados</li>
+                <li>Explorar métodos para consumir modelos en aplicaciones Node.js</li>
+                <li>Evaluar casos de uso y ventajas de esta integración</li>
+                <li>Proporcionar ejemplos prácticos de implementación</li>
+            </ul>
+        </section>
+
+        <section id="tensorflowjs" class="section">
+            <h2>TensorFlow.js en el Ecosistema Node.js</h2>
+            
+            <p>TensorFlow.js funciona en Node.js mediante bindings nativos que aprovechan las bibliotecas C++ subyacentes de TensorFlow, lo que permite una ejecución <span class="highlight">eficiente y de alto rendimiento</span> en el servidor.</p>
+            
+            <h3>Características Principales</h3>
+            <ul>
+                <li><strong>Ejecución en CPU/GPU:</strong> Soporte para aceleración hardware mediante CUDA (NVIDIA) y tensores tipados</li>
+                <li><strong>Importación de modelos:</strong> Compatibilidad con modelos preentrenados de TensorFlow y Keras</li>
+                <li><strong>Entrenamiento distribuido:</strong> Capacidad para entrenar modelos utilizando clusters de Node.js</li>
+                <li><strong>Interoperabilidad:</strong> Funciona con el ecosistema npm y otras bibliotecas JavaScript</li>
+            </ul>
+            
+            <h3>Instalación y Configuración</h3>
+            <p>La instalación de TensorFlow.js en Node.js se realiza mediante npm, el gestor de paquetes de Node.js. Existen dos variantes principales: la versión para CPU y la versión para GPU. La versión para GPU requiere la instalación previa de CUDA y cuDNN para aprovechar la aceleración por hardware.</p>
+            
+            <p>Una vez instalado, la importación en el código se realiza mediante la instrucción require, similar a cualquier otro módulo de Node.js. Esto permite acceder a todas las funcionalidades de TensorFlow.js, desde la manipulación básica de tensores hasta la carga y ejecución de modelos complejos.</p>
+            
+            <p>La configuración del entorno Node.js para TensorFlow.js incluye la optimización de la memoria, la configuración de backend (CPU/GPU) y la gestión de recursos del sistema para asegurar un rendimiento óptimo durante la inferencia de modelos.</p>
+        </section>
+
+        <section id="model-export" class="section">
+            <h2>Exportación de Modelos para Node.js</h2>
+            
+            <p>La exportación de modelos entrenados es un paso crucial para su despliegue en producción. TensorFlow.js soporta varios formatos de exportación compatibles con Node.js.</p>
+            
+            <h3>Formatos de Exportación</h3>
+            <ol>
+                <li><strong>Modelos TensorFlow.js (JSON + binarios):</strong> Formato nativo de TensorFlow.js que incluye topología y pesos</li>
+                <li><strong>Modelos Keras (HDF5 .h5):</strong> Modelos entrenados con Keras pueden convertirse a formato TensorFlow.js</li>
+                <li><strong>Modelos TensorFlow SavedModel:</strong> Modelos guardados en formato TensorFlow estándar</li>
+                <li><strong>Modelos ONNX:</strong> Open Neural Network Exchange, formato estándar del sector</li>
+            </ol>
+            
+            <h3>Proceso de Exportación desde Python</h3>
+            <p>El proceso de exportación desde modelos entrenados en Python implica el uso de herramientas de conversión específicas. Para modelos Keras, se utiliza el paquete tensorflowjs que proporciona funciones para convertir el formato HDF5 al formato JSON y binario compatible con TensorFlow.js.</p>
+            
+            <p>El proceso genera dos archivos principales: un archivo JSON que describe la arquitectura del modelo (topología, capas, conexiones) y uno o más archivos binarios que contienen los pesos del modelo. Estos archivos pueden ser servidos estáticamente y cargados en Node.js para inferencia.</p>
+            
+            <p>Para modelos más complejos en formato SavedModel de TensorFlow, el proceso de conversión es similar pero requiere consideraciones adicionales sobre las operaciones soportadas y la compatibilidad de versiones entre TensorFlow Python y TensorFlow.js.</p>
+            
+            <h3>Consideraciones de Optimización</h3>
+            <p>Durante la exportación, es importante considerar técnicas de optimización como la cuantización, que reduce la precisión de los pesos de 32 bits a 8 bits, disminuyendo significativamente el tamaño del modelo con una pérdida mínima de precisión. Otras técnicas incluyen el pruning (eliminación de conexiones poco importantes) y el weight clustering (agrupación de pesos similares).</p>
+        </section>
+
+        <section id="model-consumption" class="section">
+            <h2>Consumo de Modelos en Node.js</h2>
+            
+            <div class="image-container">
+                <div style="background: linear-gradient(135deg, #ff7e5f, #feb47b); padding: 20px; border-radius: 10px; color: white;">
+                    <i class="fas fa-project-diagram" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                    <h3 style="color: white;">Arquitectura de Inferencia en Node.js</h3>
+                </div>
+            </div>
+            
+            <p>Una vez exportado el modelo, puede ser consumido en aplicaciones Node.js para realizar <span class="highlight">predicciones e inferencias</span> en tiempo real o por lotes.</p>
+            
+            <h3>Flujo de Trabajo de Consumo</h3>
+            <ol>
+                <li><strong>Carga del modelo:</strong> Importar el modelo desde sistema de archivos o URL</li>
+                <li><strong>Preprocesamiento:</strong> Transformar datos de entrada al formato requerido</li>
+                <li><strong>Inferencia:</strong> Ejecutar predicciones utilizando el modelo cargado</li>
+                <li><strong>Postprocesamiento:</strong> Interpretar y formatear los resultados</li>
+            </ol>
+            
+            <h3>Estrategias de Carga Optimizadas</h3>
+            <p>La carga de modelos en Node.js puede optimizarse mediante diversas estrategias. Una aproximación común es implementar un sistema de caché que mantenga los modelos en memoria después de la primera carga, evitando la sobrecarga de cargar el modelo en cada solicitud.</p>
+            
+            <p>Para aplicaciones de alta concurrencia, es recomendable implementar un sistema de pool de workers que distribuya las inferencias entre múltiples hilos de ejecución. Esto aprovecha la arquitectura multi-core de los servidores modernos y mejora significativamente el throughput del sistema.</p>
+            
+            <h3>Gestión de Memoria</h3>
+            <p>TensorFlow.js en Node.js requiere una gestión cuidadosa de la memoria, especialmente cuando se procesan grandes volúmenes de datos o múltiples solicitudes concurrentes. Es fundamental liberar explícitamente los tensores después de su uso para evitar fugas de memoria.</p>
+            
+            <p>La función tf.tidy() de TensorFlow.js ayuda en esta tarea al limpiar automáticamente todos los tensores intermedios creados dentro de su ámbito de ejecución, simplificando la gestión de memoria en operaciones complejas.</p>
+        </section>
+
+        <section id="implementation" class="section">
+            <h2>Implementación Práctica: API de Inferencia</h2>
+            
+            <p>Un caso de uso común es implementar un <span class="highlight">servicio REST API</span> en Node.js que exponga funcionalidades de inferencia de modelos de machine learning.</p>
+            
+            <h3>Arquitectura de la Solución</h3>
+            <ul>
+                <li><strong>API REST:</strong> Endpoints para diferentes tipos de predicciones</li>
+                <li><strong>Carga en memoria:</strong> Modelos precargados para minimizar latencia</li>
+                <li><strong>Procesamiento por lotes:</strong> Soporte para múltiples predicciones simultáneas</li>
+                <li><strong>Manejo de errores:</strong> Validación de entrada y respuestas apropiadas</li>
+            </ul>
+            
+            <h3>Diseño del Servicio</h3>
+            <p>Un servicio típico de inferencia en Node.js con TensorFlow.js se estructura en varias capas. La capa de API REST, generalmente implementada con Express.js, maneja las solicitudes HTTP, la validación de entrada y la serialización de respuestas.</p>
+            
+            <p>La capa de gestión de modelos se encarga de cargar, cachear y proporcionar acceso a los modelos. Esta capa puede implementar patrones como Singleton o Factory para asegurar que los modelos se carguen una sola vez y se reutilicen entre solicitudes.</p>
+            
+            <p>La capa de procesamiento realiza las inferencias propiamente dichas. Para optimizar el rendimiento, esta capa puede implementar procesamiento por lotes, donde múltiples solicitudes se agrupan para realizar una única inferencia en el modelo, mejorando la utilización de recursos.</p>
+            
+            <h3>Consideraciones de Producción</h3>
+            <p>En entornos de producción, es fundamental implementar mecanismos de monitoreo y logging para trackear el rendimiento del servicio, detectar anomalías y facilitar la depuración. Métricas clave incluyen latencia de inferencia, tasa de utilización de recursos, hit rate de caché y tasa de errores.</p>
+            
+            <p>La seguridad también es una consideración importante, implementando validación de entrada para prevenir ataques de inyección, rate limiting para proteger contra abuso, y autenticación/autorización para controlar el acceso al servicio.</p>
+        </section>
+
+        <section id="advantages" class="section">
+            <h2>Ventajas y Aplicaciones</h2>
+            
+            <div class="image-container">
+                <div style="background: linear-gradient(135deg, #8E2DE2, #4A00E0); padding: 20px; border-radius: 10px; color: white;">
+                    <i class="fas fa-rocket" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                    <h3 style="color: white;">Potencial de la Integración</h3>
+                </div>
+            </div>
+            
+            <h3>Ventajas Principales</h3>
+            <ul>
+                <li><strong>Unificación del stack tecnológico:</strong> JavaScript tanto en frontend como backend</li>
+                <li><strong>Alto rendimiento:</strong> Ejecución nativa en Node.js con soporte para GPU</li>
+                <li><strong>Escalabilidad:</strong> Integración natural con arquitecturas de microservicios</li>
+                <li><strong>Facilidad de despliegue:</strong> Compatibilidad con plataformas cloud y contenedores</li>
+                <li><strong>Comunidad activa:</strong> Amplio ecosistema de librerías y herramientas</li>
+            </ul>
+            
+            <h3>Casos de Uso Relevantes</h3>
+            <ol>
+                <li><strong>Procesamiento de lenguaje natural:</strong> Análisis de sentimientos, clasificación de texto</li>
+                <li><strong>Visión por computadora:</strong> Detección de objetos, reconocimiento facial</li>
+                <li><strong>Sistemas de recomendación:</strong> Filtrado colaborativo, recomendaciones personalizadas</li>
+                <li><strong>Análisis predictivo:</strong> Pronósticos de series temporales, detección de anomalías</li>
+                <li><strong>Automatización de procesos:</strong> Clasificación automática de documentos, extracción de información</li>
+            </ol>
+            
+            <h3>Consideraciones de Rendimiento</h3>
+            <p>Para aplicaciones de producción, es importante considerar:</p>
+            <ul>
+                <li><strong>Memoria:</strong> Los modelos grandes pueden consumir RAM significativa</li>
+                <li><strong>Latencia:</strong> Optimizar el tiempo de inferencia mediante técnicas como cuantización</li>
+                <li><strong>Concurrencia:</strong> Manejo adecuado de múltiples solicitudes simultáneas</li>
+                <li><strong>Cache:</strong> Implementar estrategias de caché para datos y resultados frecuentes</li>
+            </ul>
+        </section>
+
+        <section id="conclusion" class="section">
+            <h2>Conclusión y Perspectivas Futuras</h2>
+            
+            <p>La integración de TensorFlow.js con Node.js representa una <span class="highlight">evolución significativa</span> en el ecosistema de inteligencia artificial, permitiendo a los desarrolladores JavaScript implementar soluciones de ML de extremo a extremo.</p>
+            
+            <h3>Conclusiones Principales</h3>
+            <ul>
+                <li>TensorFlow.js en Node.js proporciona un entorno robusto para inferencia de modelos de ML</li>
+                <li>El proceso de exportación y consumo de modelos es directo y bien documentado</li>
+                <li>La combinación permite construir aplicaciones escalables con un stack tecnológico unificado</li>
+                <li>El rendimiento es adecuado para muchos casos de uso empresariales</li>
+                <li>La comunidad y el soporte continúan creciendo rápidamente</li>
+            </ul>
+            
+            <h3>Tendencias Futuras</h3>
+            <p>El campo de machine learning en JavaScript está experimentando un rápido crecimiento. Algunas tendencias a observar incluyen:</p>
+            <ol>
+                <li><strong>Mejoras en el rendimiento:</strong> Nuevas optimizaciones y soporte para hardware especializado</li>
+                <li><strong>Mayor interoperabilidad:</strong> Mejor compatibilidad con otros frameworks de ML</li>
+                <li><strong>Herramientas de desarrollo:</strong> Mejores herramientas para depuración y profiling</li>
+                <li><strong>Modelos más eficientes:</strong> Técnicas como pruning, cuantización y distillation para modelos más ligeros</li>
+                <li><strong>AutoML en JavaScript:</strong> Automatización del proceso de creación y entrenamiento de modelos</li>
+            </ol>
+            
+            <div class="image-container">
+                <div style="background: linear-gradient(135deg, #11998e, #38ef7d); padding: 20px; border-radius: 10px; color: white;">
+                    <i class="fas fa-graduation-cap" style="font-size: 3rem; margin-bottom: 15px;"></i>
+                    <h3 style="color: white;">El Futuro de la IA Accesible</h3>
+                    <p>TensorFlow.js en Node.js democratiza el acceso a la inteligencia artificial, permitiendo a más desarrolladores integrar capacidades de ML en sus aplicaciones.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Funcionalidad del menú interactivo
+        document.addEventListener('DOMContentLoaded', function() {
+            const menuLinks = document.querySelectorAll('.menu-item a');
+            const sections = document.querySelectorAll('.section');
+            const menuToggle = document.getElementById('menuToggle');
+            const sidebar = document.getElementById('sidebar');
+            
+            // Navegación entre secciones
+            menuLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Obtener la sección objetivo
+                    const targetSection = this.getAttribute('data-section');
+                    
+                    // Actualizar menú activo
+                    menuLinks.forEach(item => item.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Mostrar sección correspondiente
+                    sections.forEach(section => {
+                        section.classList.remove('active');
+                        if (section.id === targetSection) {
+                            section.classList.add('active');
+                        }
+                    });
+                    
+                    // En móviles, cerrar el menú después de seleccionar
+                    if (window.innerWidth <= 992) {
+                        sidebar.classList.remove('active');
+                    }
+                });
+            });
+            
+            // Toggle del menú en móviles
+            menuToggle.addEventListener('click', function() {
+                sidebar.classList.toggle('active');
+            });
+            
+            // Cerrar menú al hacer clic fuera en móviles
+            document.addEventListener('click', function(e) {
+                if (window.innerWidth <= 992 && 
+                    !sidebar.contains(e.target) && 
+                    e.target !== menuToggle) {
+                    sidebar.classList.remove('active');
+                }
+            });
+            
+            // Simular carga de contenido para la primera sección
+            setTimeout(() => {
+                document.querySelector('.section.active').style.opacity = 1;
+            }, 100);
+        });
+    </script>
+</body>
+</html>
